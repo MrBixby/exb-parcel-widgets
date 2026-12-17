@@ -1,0 +1,58 @@
+import * as reactiveUtils from 'esri/core/reactiveUtils'
+import * as webMercatorUtils from 'esri/geometry/support/webMercatorUtils'
+import { MAP_ASPECT, type MapPicture, type Picture } from './report-pdf'
+
+const wait = async (ms: number): Promise<void> => { await new Promise(resolve => setTimeout(resolve, ms)) }
+
+/** Pictures the map. Unless the current view is wanted, zooms to the parcels first and back afterwards. */
+export async function captureMap (view: any, geometries: any[], useCurrentView: boolean): Promise<MapPicture> {
+  const w = Math.min(view.width, view.height * MAP_ASPECT), h = w / MAP_ASPECT
+  const before = view.viewpoint.clone()
+  const snap = view.constraints.snapToZoom
+  view.closePopup?.()
+  try {
+    // The report's north arrow points up, so the map must too.
+    if (useCurrentView) {
+      if (view.rotation) await view.goTo({ rotation: 0 }, { animate: false })
+    } else {
+      view.constraints.snapToZoom = false
+      const extent = geometries.map(g => g.extent).reduce((a, b) => a.clone().union(b))
+      const resolution = Math.max(extent.width / w * 1.35, extent.height / h * 1.35, 0.05)
+      await view.goTo({ center: extent.center, scale: resolution * view.scale / view.resolution, rotation: 0 }, { animate: false })
+    }
+    await wait(300)
+    await Promise.race([reactiveUtils.whenOnce(() => !view.updating && view.stationary), wait(20000)])
+    const shot = await view.takeScreenshot({
+      format: 'jpg',
+      quality: 92,
+      width: 1950,
+      height: Math.round(1950 / MAP_ASPECT),
+      area: { x: Math.round((view.width - w) / 2), y: Math.round((view.height - h) / 2), width: Math.round(w), height: Math.round(h) }
+    })
+    const sr = view.spatialReference
+    const ground = sr.isWebMercator ? Math.cos((webMercatorUtils.webMercatorToGeographic(view.center) as any).y * Math.PI / 180) : 1
+    const metersPerUnit = sr.isWebMercator ? 1 : sr.metersPerUnit
+    return { data: shot.dataUrl, feetPerInch: view.resolution * metersPerUnit * ground * w * 3.28084 / 7.5 }
+  } finally {
+    view.constraints.snapToZoom = snap
+    view.goTo(before, { animate: false }).catch(() => {})
+  }
+}
+
+/** Loads a logo on white, shrunk to a size suited to printing. */
+export async function loadLogo (url: string): Promise<Picture> {
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.src = url
+  await img.decode()
+  const scale = Math.min(1, 1400 / img.naturalWidth)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(img.naturalWidth * scale)
+  canvas.height = Math.round(img.naturalHeight * scale)
+  const g = canvas.getContext('2d')!
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, canvas.width, canvas.height)
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return { data: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
+}

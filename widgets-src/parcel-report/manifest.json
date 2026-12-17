@@ -1,0 +1,15 @@
+{
+  "name": "parcel-report",
+  "label": "Parcel Report",
+  "type": "widget",
+  "version": "1.0.0",
+  "exbVersion": "1.18.0",
+  "author": "Kalamazoo County GIS",
+  "description": "Create a printable PDF report with a map and details for one or more parcels.",
+  "copyright": "",
+  "license": "",
+  "dependency": "jimu-arcgis",
+  "properties": { "hasSettingPage": true, "hasConfig": true },
+  "translatedLocales": ["en"],
+  "defaultSize": { "width": 360, "height": 520 }
+}

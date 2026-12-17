@@ -1,0 +1,15 @@
+{
+  "name": "public-notification",
+  "label": "Public Notification",
+  "type": "widget",
+  "version": "2.0.0",
+  "exbVersion": "1.18.0",
+  "author": "Kalamazoo County GIS",
+  "description": "Find parcels within a distance of a property and export mailing labels (PDF) or a CSV list.",
+  "copyright": "",
+  "license": "",
+  "dependency": "jimu-arcgis",
+  "properties": { "hasSettingPage": true, "hasConfig": true },
+  "translatedLocales": ["en"],
+  "defaultSize": { "width": 360, "height": 600 }
+}

@@ -1,0 +1,21 @@
+{
+  "addressFields": {
+    "parcel": "pelnumber",
+    "ownerName": "onername1",
+    "careOf": "oercareof",
+    "ownerStreet": "otaddress",
+    "ownerCity": "ownercity",
+    "ownerState": "onerstate",
+    "ownerZip": "orzipcode",
+    "siteAddress": "pcombined",
+    "siteCity": "presscity",
+    "siteState": "pessstate",
+    "siteZip": "pdresszip"
+  },
+  "siteDefaultState": "MI",
+  "residentName": "Current Resident",
+  "searchPlaceholder": "Parcel number, address or owner",
+  "defaultDistance": 300,
+  "defaultUnit": "feet",
+  "maxParcels": 5000
+}
