@@ -26,6 +26,8 @@ The portal stores only the address. If the files move, the widgets stop working 
 3. In the widget's settings, choose the map, then the parcel layer.
 4. Check the field lists. The defaults match the 2026 parcel layer.
 
+5. Choose an icon for each widget: select it, then click the icon beside its name at the top of the settings. Otherwise Experience Builder 1.18 shows a circled x once the app is saved and reopened.
+
 Parcel Report settings also cover which items print, their order and labels, which ones are totaled, the title, tax year, logo and disclaimer.
 
 ## Yearly parcel update
