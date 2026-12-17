@@ -5,7 +5,7 @@ import { NumericInput, Option, TextInput } from 'jimu-ui'
 import { Dropdown } from './dropdown'
 import { FIELD_INFO, type AddressFields } from './addresses'
 import { findField, type LayerField } from './fields'
-import { UNITS } from './parcels'
+import { UNITS } from './units'
 
 const LAYER_TYPES = Immutable([AllDataSourceTypes.FeatureLayer])
 const NONE = '__none__'

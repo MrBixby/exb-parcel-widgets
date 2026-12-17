@@ -1,5 +1,5 @@
 import type { AddressFields } from '../../shared/addresses'
-import type { Unit } from '../../shared/parcels'
+import type { Unit } from '../../shared/units'
 
 export type Format = 'text' | 'money' | 'acres' | 'percent' | 'date' | 'long' | 'owner-address' | 'property-address'
 export const FORMATS: Array<[Format, string]> = [

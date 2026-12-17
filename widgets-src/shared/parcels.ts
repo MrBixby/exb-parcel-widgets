@@ -2,8 +2,8 @@ import FeatureLayer from 'esri/layers/FeatureLayer'
 import * as geodesicBufferOperator from 'esri/geometry/operators/geodesicBufferOperator'
 import type { AddressFields } from './addresses'
 
-export type Unit = 'feet' | 'yards' | 'meters' | 'kilometers' | 'miles'
-export const UNITS: Unit[] = ['feet', 'yards', 'meters', 'kilometers', 'miles']
+import type { Unit } from './units'
+
 
 export interface Parcel { id: number, attributes: Record<string, any>, geometry: any }
 

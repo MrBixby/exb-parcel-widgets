@@ -60,7 +60,7 @@ A widget's `config.json` holds the starting settings for newly added widgets. Wi
 
 `npm run preview` opens both widgets in a Chrome window so you can try them before publishing. Files you create go to your Downloads folder.
 
-`npm run test:portal` runs both widgets in the portal's real Experience Builder runtime, using local Chrome. It writes nothing to the portal. It saves real owner names and addresses to `test/out/`, which Git ignores. It uses the 2025 and 2026 parcel layers, so update the addresses in `test/` when those are retired.
+`npm run test:portal` checks that the settings load in the portal's editor page, then runs both widgets in the portal's real Experience Builder runtime, using local Chrome. It writes nothing to the portal. It saves real owner names and addresses to `test/out/`, which Git ignores. It uses the 2025 and 2026 parcel layers, so update the addresses in `test/` when those are retired.
 
 ## After an Enterprise upgrade
 

@@ -7,7 +7,8 @@ import GraphicsLayer from 'esri/layers/GraphicsLayer'
 import SketchViewModel from 'esri/widgets/Sketch/SketchViewModel'
 import * as reactiveUtils from 'esri/core/reactiveUtils'
 import type { AddressFields } from './addresses'
-import { bufferAll, UNITS, type Parcel, type ParcelSource, type Unit } from './parcels'
+import { bufferAll, type Parcel, type ParcelSource } from './parcels'
+import { UNITS, type Unit } from './units'
 
 const { useEffect, useRef, useState } = React
 

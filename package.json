@@ -7,7 +7,7 @@
     "build": "webpack --mode production",
     "preview": "node test/preview.cjs",
     "test": "node test/unit.cjs",
-    "test:portal": "node test/flow.cjs"
+    "test:portal": "node test/editor.cjs && node test/flow.cjs"
   },
   "devDependencies": {
     "jspdf": "^4.2.1",

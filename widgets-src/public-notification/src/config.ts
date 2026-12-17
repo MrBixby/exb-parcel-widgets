@@ -1,5 +1,5 @@
 import type { AddressFields } from '../../shared/addresses'
-import type { Unit } from '../../shared/parcels'
+import type { Unit } from '../../shared/units'
 
 export interface Config {
   addressFields: AddressFields
