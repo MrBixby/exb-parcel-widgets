@@ -20,7 +20,7 @@ export const SourceSection = ({ props, error }: { props: any, error: string }): 
     <SettingRow flow='wrap' label='Parcel layer'>
       <DataSourceSelector widgetId={props.id} types={LAYER_TYPES} useDataSources={props.useDataSources}
         mustUseDataSource isMultiple={false}
-        onSelect={(useDataSources: any) => { props.onSettingChange({ id: props.id, useDataSources }) }} />
+        onChange={(useDataSources: any) => { props.onSettingChange({ id: props.id, useDataSources }) }} />
     </SettingRow>
     {error && <p role='alert' style={{ color: '#d83020' }}>{error}</p>}
   </SettingSection>
