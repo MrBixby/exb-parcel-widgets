@@ -71,6 +71,8 @@ const Setting = (props: AllWidgetSettingProps<any>): React.ReactElement => {
           <Checkbox checked={config.summaryOn} onChange={e => { set('summaryOn', e.target.checked) }} /> Summary on at start</Label></SettingRow>
         <SettingRow><Label check style={checkRow}>
           <Checkbox checked={config.currentViewOn} onChange={e => { set('currentViewOn', e.target.checked) }} /> Current map view on at start</Label></SettingRow>
+        <SettingRow><Label check style={checkRow}>
+          <Checkbox checked={config.legendOn !== false} onChange={e => { set('legendOn', e.target.checked) }} /> Legend on at start</Label></SettingRow>
         <TextSetting label='Search box hint' value={config.searchPlaceholder} onSave={v => { set('searchPlaceholder', v) }} />
         <NumberSetting label='Starting distance' value={config.defaultDistance} onSave={v => { set('defaultDistance', v) }} />
         <UnitSetting value={config.defaultUnit} onSave={v => { set('defaultUnit', v) }} />

@@ -39,6 +39,7 @@
   "summaryLabel": "Include a summary with totals",
   "summaryOn": false,
   "currentViewOn": false,
+  "legendOn": true,
   "searchPlaceholder": "Parcel number, address or owner",
   "defaultDistance": 0,
   "defaultUnit": "feet",

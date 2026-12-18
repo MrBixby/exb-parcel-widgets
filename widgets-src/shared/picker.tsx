@@ -142,10 +142,11 @@ export function usePicker ({ view, source, fields, defaultDistance, defaultUnit,
     if (!layer) return
     layer.removeAll()
     layer.visible = !closed
-    const add = (geometry: any, symbol: any): void => { layer.add(new Graphic({ geometry, symbol })) }
-    results?.forEach(p => { if (p.geometry && !subjects.some(s => s.parcel?.id === p.id)) add(p.geometry, SYMBOLS.result) })
-    if (area) add(area, SYMBOLS.area)
-    subjects.forEach(s => { add(s.geometry, SYMBOLS[s.geometry.type] ?? SYMBOLS.polygon) })
+    // The role names what each graphic stands for in the report's legend.
+    const add = (geometry: any, symbol: any, role: string): void => { layer.add(new Graphic({ geometry, symbol, attributes: { role } })) }
+    results?.forEach(p => { if (p.geometry && !subjects.some(s => s.parcel?.id === p.id)) add(p.geometry, SYMBOLS.result, 'result') })
+    if (area) add(area, SYMBOLS.area, 'area')
+    subjects.forEach(s => { add(s.geometry, SYMBOLS[s.geometry.type] ?? SYMBOLS.polygon, 'subject') })
   }, [view, subjects, results, area, closed])
 
   useEffect(() => {

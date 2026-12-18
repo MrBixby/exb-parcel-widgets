@@ -9,6 +9,9 @@ export const MAP_ASPECT = 7.5 / 4.6
 export interface Picture { data: string, width: number, height: number }
 /** feetPerInch: ground feet per printed inch, for the scale bar. */
 export interface MapPicture { data: string, feetPerInch: number }
+/** One line of the legend. An empty label means the layer's own name is the label. */
+export interface LegendEntry { label: string, swatch?: Picture }
+export interface LegendGroup { title: string, entries: LegendEntry[] }
 
 export function show (v: unknown, format: Format): string {
   if (v === null || v === undefined || String(v).trim() === '') return 'N/A'
@@ -39,7 +42,7 @@ export function valueLines (attrs: Record<string, any>, f: ReportField, config: 
 export const yearLabel = (label: string, year: number): string =>
   label.replace(/\{year\}/g, String(year)).replace(/\{prior\}/g, String(year - 1))
 
-export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportField[], config: Config, map: MapPicture, logo: Picture | null, summary = false): jsPDF {
+export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportField[], config: Config, map: MapPicture, logo: Picture | null, summary = false, legend: LegendGroup[] | null = null): jsPDF {
   const doc = new jsPDF({ unit: 'in', format: 'letter' })
   const font = (style: 'bold' | 'normal', size: number): void => { doc.setFont('helvetica', style); doc.setFontSize(size) }
   let y = M
@@ -71,6 +74,11 @@ export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportFi
   scaleBar(doc, M + 0.15, y + mapH - 0.15, map.feetPerInch)
   north(doc, M + W - 0.3, y + 0.2)
   y += mapH + 0.25
+  if (legend?.length) {
+    y -= 0.13
+    // Leaves room for the first parcel's heading and a few rows below it.
+    y += legendBox(doc, legend, y, BOTTOM - y - 1.2) + 0.25
+  }
 
   // Every parcel on its own line, with a total row.
   const summaryTable = (): void => {
@@ -203,6 +211,91 @@ export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportFi
     doc.setTextColor(0)
   }
   return doc
+}
+
+/** member: one of the categories listed under a layer's name. */
+interface LegendRow { bold: boolean, text: string[], swatch?: Picture, indent: boolean, member?: boolean, h: number }
+const LEGEND_COLS = 3, LEGEND_PAD = 0.1, LEGEND_GAP = 0.15, SWATCH_W = 0.22, SWATCH_H = 0.16, LINE = 0.125
+
+/** Draws the legend in a box under the map, in up to three columns. Returns its height. */
+export function legendBox (doc: jsPDF, groups: LegendGroup[], top: number, maxH: number): number {
+  const colW = (W - 2 * LEGEND_PAD - (LEGEND_COLS - 1) * LEGEND_GAP) / LEGEND_COLS
+  const textX = SWATCH_W + 0.07
+  const rows: LegendRow[] = []
+  const row = (bold: boolean, label: string, swatch?: Picture, indent = true, member = false): void => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal')
+    doc.setFontSize(7.5)
+    const text: string[] = doc.splitTextToSize(label || ' ', colW - (indent ? textX : 0))
+    rows.push({ bold, text, swatch, indent, member, h: Math.max(indent ? 0.2 : 0, text.length * LINE + 0.06) })
+  }
+  for (const g of groups) {
+    if (!g.entries.length) row(false, g.title, undefined, false)
+    else if (g.entries.length === 1 && !g.entries[0].label) row(false, g.title, g.entries[0].swatch)
+    else {
+      row(true, g.title, undefined, false)
+      g.entries.forEach(e => { row(false, e.label, e.swatch, true, true) })
+    }
+  }
+
+  const heading = 0.27
+  const limit = Math.max(maxH - heading - LEGEND_PAD, 0.5)
+  // Balanced columns, or when that is too tall, full columns with the rest left out.
+  const place = (target: number, strict: boolean): { cols: LegendRow[][], left: number } => {
+    const cols: LegendRow[][] = [[]]
+    let h = 0
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i]
+      // A layer's categories stay together under its name when they fit in one column;
+      // otherwise its name at least keeps its first category.
+      let need = r.h
+      if (r.bold) {
+        let block = r.h
+        for (let j = i + 1; j < rows.length && rows[j].member; j++) block += rows[j].h
+        need = block <= target ? block : r.h + (rows[i + 1]?.h ?? 0)
+      }
+      if (cols[cols.length - 1].length && h + need > target + 1e-6) {
+        if (cols.length === LEGEND_COLS) { if (strict) return { cols, left: rows.length - i } } else { cols.push([]); h = 0 }
+      }
+      cols[cols.length - 1].push(r)
+      h += r.h
+    }
+    return { cols, left: 0 }
+  }
+  const total = rows.reduce((s, r) => s + r.h, 0)
+  let { cols, left } = place(Math.max(total / LEGEND_COLS, ...rows.map(r => r.h)), false)
+  const tallest = (): number => Math.max(...cols.map(c => c.reduce((s, r) => s + r.h, 0)))
+  if (tallest() > limit) {
+    ({ cols, left } = place(limit - LINE - 0.06, true))
+    if (left) {
+      cols[cols.length - 1].push({ bold: false, text: [`${left} more not shown`], indent: false, h: LINE + 0.06 })
+    }
+  }
+  const boxH = heading + tallest() + LEGEND_PAD - 0.04
+
+  doc.setDrawColor(150)
+  doc.setLineWidth(0.008)
+  doc.rect(M, top, W, boxH)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(9)
+  doc.text('Legend', M + LEGEND_PAD, top + 0.19)
+  cols.forEach((col, c) => {
+    const x = M + LEGEND_PAD + c * (colW + LEGEND_GAP)
+    let y = top + heading
+    for (const r of col) {
+      doc.setFont('helvetica', r.bold ? 'bold' : 'normal')
+      doc.setFontSize(7.5)
+      if (r.swatch) {
+        const s = Math.min(SWATCH_W / r.swatch.width, SWATCH_H / r.swatch.height)
+        const w = r.swatch.width * s, h = r.swatch.height * s
+        try {
+          doc.addImage(r.swatch.data, 'PNG', x + (SWATCH_W - w) / 2, y + 0.02 + (SWATCH_H - h) / 2, w, h, undefined, 'FAST')
+        } catch (e) { console.error('legend swatch', e) }
+      }
+      doc.text(r.text, r.indent ? x + textX : x, y + 0.13, { lineHeightFactor: 1.2 })
+      y += r.h
+    }
+  })
+  return boxH
 }
 
 function scaleBar (doc: jsPDF, x: number, y: number, feetPerInch: number): void {

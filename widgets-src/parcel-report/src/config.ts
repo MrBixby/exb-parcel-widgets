@@ -37,6 +37,8 @@ export interface Config {
   summaryLabel: string
   summaryOn: boolean
   currentViewOn: boolean
+  /** Missing in apps saved before the legend existed, which counts as on. */
+  legendOn?: boolean
   searchPlaceholder: string
   defaultDistance: number
   defaultUnit: Unit

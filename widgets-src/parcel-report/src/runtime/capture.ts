@@ -1,11 +1,16 @@
 import * as reactiveUtils from 'esri/core/reactiveUtils'
 import * as webMercatorUtils from 'esri/geometry/support/webMercatorUtils'
-import { MAP_ASPECT, type MapPicture, type Picture } from './report-pdf'
+import Extent from 'esri/geometry/Extent'
+import { buildLegend } from './legend'
+import { MAP_ASPECT, type LegendGroup, type MapPicture, type Picture } from './report-pdf'
 
 const wait = async (ms: number): Promise<void> => { await new Promise(resolve => setTimeout(resolve, ms)) }
 
-/** Pictures the map. Unless the current view is wanted, zooms to the parcels first and back afterwards. */
-export async function captureMap (view: any, geometries: any[], useCurrentView: boolean): Promise<MapPicture> {
+/**
+ * Pictures the map. Unless the current view is wanted, zooms to the parcels first and back afterwards.
+ * With withLegend, also lists what shows in the picture; legendFailed says if that went wrong.
+ */
+export async function captureMap (view: any, geometries: any[], useCurrentView: boolean, withLegend = false): Promise<MapPicture & { legend: LegendGroup[] | null, legendFailed: boolean }> {
   const w = Math.min(view.width, view.height * MAP_ASPECT), h = w / MAP_ASPECT
   const before = view.viewpoint.clone()
   const snap = view.constraints.snapToZoom
@@ -32,7 +37,20 @@ export async function captureMap (view: any, geometries: any[], useCurrentView: 
     const sr = view.spatialReference
     const ground = sr.isWebMercator ? Math.cos((webMercatorUtils.webMercatorToGeographic(view.center) as any).y * Math.PI / 180) : 1
     const metersPerUnit = sr.isWebMercator ? 1 : sr.metersPerUnit
-    return { data: shot.dataUrl, feetPerInch: view.resolution * metersPerUnit * ground * w * 3.28084 / 7.5 }
+    let legend: LegendGroup[] | null = null, legendFailed = false
+    if (withLegend) {
+      // The part of the view in the picture.
+      const a = view.toMap({ x: (view.width - w) / 2, y: (view.height - h) / 2 })
+      const b = view.toMap({ x: (view.width + w) / 2, y: (view.height + h) / 2 })
+      const extent = new Extent({ xmin: Math.min(a.x, b.x), ymin: Math.min(a.y, b.y), xmax: Math.max(a.x, b.x), ymax: Math.max(a.y, b.y), spatialReference: sr })
+      try {
+        legend = await Promise.race([buildLegend(view, extent), wait(30000).then(() => { throw new Error('legend timed out') })])
+      } catch (e) {
+        console.error(e)
+        legendFailed = true
+      }
+    }
+    return { data: shot.dataUrl, feetPerInch: view.resolution * metersPerUnit * ground * w * 3.28084 / 7.5, legend, legendFailed }
   } finally {
     view.constraints.snapToZoom = snap
     view.goTo(before, { animate: false }).catch(() => {})

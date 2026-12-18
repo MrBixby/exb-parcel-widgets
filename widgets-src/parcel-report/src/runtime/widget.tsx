@@ -46,6 +46,9 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
   useEffect(() => { setExtra(config.extraOn) }, [config.extraOn])
   useEffect(() => { setSummary(config.summaryOn) }, [config.summaryOn])
   useEffect(() => { setCurrentView(config.currentViewOn) }, [config.currentViewOn])
+  // On unless turned off, including in apps saved before the legend existed.
+  const [legend, setLegend] = useState(config.legendOn !== false)
+  useEffect(() => { setLegend(config.legendOn !== false) }, [config.legendOn])
 
   const picker = usePicker({
     view,
@@ -73,9 +76,10 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
         console.error(e)
         setNote('The logo could not be loaded, so the report was made without it. Check the logo address in the widget settings.')
       }
-      const map = await captureMap(view, parcels.map(p => p.geometry).filter(Boolean), currentView)
+      const map = await captureMap(view, parcels.map(p => p.geometry).filter(Boolean), currentView, legend)
+      if (map.legendFailed) setNote('The legend could not be made, so the report was made without it. Try again, or turn the legend off.')
       const fields = config.fields.filter(f => extra || !f.extra)
-      const doc = reportPdf(parcels.map(p => p.attributes), fields, config, map, logo, summary && several)
+      const doc = reportPdf(parcels.map(p => p.attributes), fields, config, map, logo, summary && several, map.legend)
       const stamp = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD
       const number = String(parcels[0].attributes[config.addressFields.parcel] ?? '').replace(/[^\w-]/g, '')
       const name = `parcel-report-${parcels.length === 1 && number ? number : `${parcels.length}-parcels-${stamp}`}.pdf`
@@ -115,6 +119,9 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
       </Label>}
       <Label className='row-flex' check>
         <Checkbox checked={currentView} onChange={e => { setCurrentView(e.target.checked) }} /> Use the current map view
+      </Label>
+      <Label className='row-flex' check>
+        <Checkbox checked={legend} onChange={e => { setLegend(e.target.checked) }} /> Include a legend
       </Label>
       <Button type='primary' disabled={!view || !source || !subjects.length || busy || building} onClick={() => { void create() }}>Create report (PDF)</Button>
       {(busy || building) && <div className='busy'><Loading type='DONUT' width={24} height={24} /></div>}

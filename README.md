@@ -3,7 +3,7 @@
 Two custom widgets for ArcGIS Enterprise 12.0 (Experience Builder 1.18):
 
 - **Public Notification** finds parcels within a distance of a property or drawn area, then exports mailing labels (PDF) or a list (CSV). Labels can go to the owner, the property, the current resident, or the owner and current resident.
-- **Parcel Report** makes a printable PDF with a map and parcel details. Values and legal description, the current map view, and a multi-parcel summary with totals are optional.
+- **Parcel Report** makes a printable PDF with a map and parcel details. Values and legal description, the current map view, a multi-parcel summary with totals, and a legend are optional. The legend lists only what shows in the map picture (layers that are on and drawn at that scale, and only the categories inside the picture), using the web map's own symbols.
 
 Normal upkeep is done in the Experience Builder editor and needs no code.
 
