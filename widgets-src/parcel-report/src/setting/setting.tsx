@@ -5,7 +5,7 @@ import { Button, Checkbox, Label, Option, TextArea, TextInput } from 'jimu-ui'
 import { Dropdown } from '../../../shared/dropdown'
 import { useParcelLayer } from '../../../shared/fields'
 import { AddressSection, FieldPick, NumberSetting, SourceSection, TextSetting, UnitSetting } from '../../../shared/setting-parts'
-import { FORMATS, isAddress, MAX_TOTALS, type ReportField } from '../config'
+import { FORMATS, isAddress, LABEL_CONTENTS, MAX_TOTALS, type ReportField } from '../config'
 
 const checkRow = { display: 'flex', gap: 6, alignItems: 'center', margin: 0 }
 
@@ -73,6 +73,13 @@ const Setting = (props: AllWidgetSettingProps<any>): React.ReactElement => {
           <Checkbox checked={config.currentViewOn} onChange={e => { set('currentViewOn', e.target.checked) }} /> Current map view on at start</Label></SettingRow>
         <SettingRow><Label check style={checkRow}>
           <Checkbox checked={config.legendOn !== false} onChange={e => { set('legendOn', e.target.checked) }} /> Legend on at start</Label></SettingRow>
+        <SettingRow><Label check style={checkRow}>
+          <Checkbox checked={config.labelsOn !== false} onChange={e => { set('labelsOn', e.target.checked) }} /> Parcel labels on at start</Label></SettingRow>
+        <SettingRow flow='wrap' label='Parcel label text'>
+          <Dropdown label='Parcel label text' value={config.labelContent ?? 'number'} onChange={e => { set('labelContent', e.target.value) }}>
+            {LABEL_CONTENTS.map(([value, label]) => <Option key={value} value={value}>{label}</Option>)}
+          </Dropdown>
+        </SettingRow>
         <TextSetting label='Search box hint' value={config.searchPlaceholder} onSave={v => { set('searchPlaceholder', v) }} />
         <NumberSetting label='Starting distance' value={config.defaultDistance} onSave={v => { set('defaultDistance', v) }} />
         <UnitSetting value={config.defaultUnit} onSave={v => { set('defaultUnit', v) }} />

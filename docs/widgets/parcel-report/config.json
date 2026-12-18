@@ -40,6 +40,8 @@
   "summaryOn": false,
   "currentViewOn": false,
   "legendOn": true,
+  "labelsOn": true,
+  "labelContent": "number",
   "searchPlaceholder": "Parcel number, address or owner",
   "defaultDistance": 0,
   "defaultUnit": "feet",

@@ -28,9 +28,10 @@ export interface Subject { key: string, label: string, parcel?: Parcel, geometry
 const fill = (color: number[], outline: number[], width: number): any =>
   ({ type: 'simple-fill', color, outline: { color: outline, width } })
 const SYMBOLS: Record<string, any> = {
-  result: fill([0, 122, 194, 0.2], [0, 122, 194, 1], 1),
+  // [red, green, blue, opacity]: opacity 0 is see-through, 1 is solid. The last number is the outline width.
+  result: fill([0, 122, 194, 0.12], [0, 160, 255, 1], 2),
   area: fill([0, 0, 0, 0], [200, 60, 0, 1], 2),
-  polygon: fill([255, 170, 0, 0.2], [200, 60, 0, 1], 2),
+  polygon: fill([255, 170, 0, 0.12], [255, 85, 0, 1], 3),
   polyline: { type: 'simple-line', color: [200, 60, 0, 1], width: 3 },
   point: { type: 'simple-marker', color: [200, 60, 0, 1], size: 9, outline: { color: [255, 255, 255, 1], width: 1 } }
 }

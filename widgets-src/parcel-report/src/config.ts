@@ -22,6 +22,20 @@ export interface ReportField {
 /** Most total columns that fit across the summary table. */
 export const MAX_TOTALS = 4
 
+export type LabelContent = 'number' | 'address' | 'both'
+export const LABEL_CONTENTS: Array<[LabelContent, string]> = [
+  ['number', 'Parcel number'], ['address', 'Property address'], ['both', 'Parcel number over address']
+]
+/** The text of a parcel's label on the report map. */
+export function labelText (a: Record<string, any>, config: Config): string {
+  const clean = (v: unknown): string => v === null || v === undefined ? '' : String(v).trim()
+  const number = clean(a[config.addressFields.parcel]), address = clean(a[config.addressFields.siteAddress])
+  const content = config.labelContent ?? 'number'
+  if (content === 'address') return address
+  if (content === 'both') return [number, address].filter(Boolean).join('\n')
+  return number
+}
+
 export interface Config {
   title: string
   /** Empty: use the logo built into the widget. */
@@ -39,6 +53,10 @@ export interface Config {
   currentViewOn: boolean
   /** Missing in apps saved before the legend existed, which counts as on. */
   legendOn?: boolean
+  /** Labels on the report's parcels in the map picture, at any scale. Missing counts as on. */
+  labelsOn?: boolean
+  /** Missing counts as 'number'. */
+  labelContent?: LabelContent
   searchPlaceholder: string
   defaultDistance: number
   defaultUnit: Unit

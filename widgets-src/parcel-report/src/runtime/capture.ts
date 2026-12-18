@@ -1,6 +1,8 @@
 import * as reactiveUtils from 'esri/core/reactiveUtils'
 import * as webMercatorUtils from 'esri/geometry/support/webMercatorUtils'
 import Extent from 'esri/geometry/Extent'
+import Graphic from 'esri/Graphic'
+import FeatureLayer from 'esri/layers/FeatureLayer'
 import { buildLegend } from './legend'
 import { MAP_ASPECT, type LegendGroup, type MapPicture, type Picture } from './report-pdf'
 
@@ -10,12 +12,19 @@ const wait = async (ms: number): Promise<void> => { await new Promise(resolve =>
  * Pictures the map. Unless the current view is wanted, zooms to the parcels first and back afterwards.
  * With withLegend, also lists what shows in the picture; legendFailed says if that went wrong.
  */
-export async function captureMap (view: any, geometries: any[], useCurrentView: boolean, withLegend = false): Promise<MapPicture & { legend: LegendGroup[] | null, legendFailed: boolean }> {
+export async function captureMap (view: any, geometries: any[], useCurrentView: boolean, withLegend = false, labels: string[] | null = null): Promise<MapPicture & { legend: LegendGroup[] | null, legendFailed: boolean }> {
   const w = Math.min(view.width, view.height * MAP_ASPECT), h = w / MAP_ASPECT
   const before = view.viewpoint.clone()
   const snap = view.constraints.snapToZoom
   view.closePopup?.()
+  // Labels for the report's parcels at any scale, in a layer that exists only while the picture is taken.
+  const labelLayer = labels ? parcelLabels(view, geometries, labels) : null
   try {
+    if (labelLayer) {
+      view.map.add(labelLayer)
+      // Without its labels the report is still worth making.
+      await view.whenLayerView(labelLayer).catch((e: unknown) => { console.error('parcel labels', e) })
+    }
     // The report's north arrow points up, so the map must too.
     if (useCurrentView) {
       if (view.rotation) await view.goTo({ rotation: 0 }, { animate: false })
@@ -52,9 +61,36 @@ export async function captureMap (view: any, geometries: any[], useCurrentView: 
     }
     return { data: shot.dataUrl, feetPerInch: view.resolution * metersPerUnit * ground * w * 3.28084 / 7.5, legend, legendFailed }
   } finally {
+    if (labelLayer) { view.map.remove(labelLayer); labelLayer.destroy() }
     view.constraints.snapToZoom = snap
     view.goTo(before, { animate: false }).catch(() => {})
   }
+}
+
+/** One label per parcel, placed inside it. Labels that would overlap are left out by the map. */
+function parcelLabels (view: any, geometries: any[], labels: string[]): any {
+  const source = geometries
+    .map((geometry, i) => ({ geometry, label: labels[i] }))
+    .filter(p => p.geometry && p.label)
+    .map((p, i) => new Graphic({ geometry: p.geometry, attributes: { oid: i + 1, label: p.label } }))
+  return new FeatureLayer({
+    title: 'Report parcel labels',
+    listMode: 'hide',
+    legendEnabled: false,
+    popupEnabled: false,
+    source,
+    objectIdField: 'oid',
+    fields: [{ name: 'oid', type: 'oid' }, { name: 'label', type: 'string' }],
+    geometryType: source[0]?.geometry.type ?? 'polygon',
+    spatialReference: view.spatialReference,
+    renderer: { type: 'simple', symbol: { type: 'simple-fill', color: [0, 0, 0, 0], outline: { color: [0, 0, 0, 0], width: 0 } } },
+    labelingInfo: [{
+      labelExpressionInfo: { expression: '$feature.label' },
+      labelPlacement: 'always-horizontal',
+      deconflictionStrategy: 'static',
+      symbol: { type: 'text', color: [0, 0, 0, 1], haloColor: [255, 255, 255, 1], haloSize: 1.5, font: { family: 'Arial', size: 9, weight: 'bold' } }
+    }]
+  })
 }
 
 /** Loads a logo on white, shrunk to a size suited to printing. */

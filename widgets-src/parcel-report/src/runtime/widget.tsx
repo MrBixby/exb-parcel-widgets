@@ -2,7 +2,7 @@
 import { React, jsx, type AllWidgetProps } from 'jimu-core'
 import { JimuMapViewComponent, type JimuMapView } from 'jimu-arcgis'
 import { Alert, Button, Checkbox, Label, Loading, WidgetPlaceholder } from 'jimu-ui'
-import { isAddress, type Config } from '../config'
+import { isAddress, labelText, type Config } from '../config'
 import { findField, resolveAddressFields, useParcelLayer } from '../../../shared/fields'
 import { ParcelSource } from '../../../shared/parcels'
 import { download, panelStyle, usePicker } from '../../../shared/picker'
@@ -49,6 +49,8 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
   // On unless turned off, including in apps saved before the legend existed.
   const [legend, setLegend] = useState(config.legendOn !== false)
   useEffect(() => { setLegend(config.legendOn !== false) }, [config.legendOn])
+  const [labels, setLabels] = useState(config.labelsOn !== false)
+  useEffect(() => { setLabels(config.labelsOn !== false) }, [config.labelsOn])
 
   const picker = usePicker({
     view,
@@ -76,7 +78,9 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
         console.error(e)
         setNote('The logo could not be loaded, so the report was made without it. Check the logo address in the widget settings.')
       }
-      const map = await captureMap(view, parcels.map(p => p.geometry).filter(Boolean), currentView, legend)
+      const mapped = parcels.filter(p => p.geometry)
+      const map = await captureMap(view, mapped.map(p => p.geometry), currentView, legend,
+        labels ? mapped.map(p => labelText(p.attributes, config)) : null)
       if (map.legendFailed) setNote('The legend could not be made, so the report was made without it. Try again, or turn the legend off.')
       const fields = config.fields.filter(f => extra || !f.extra)
       const doc = reportPdf(parcels.map(p => p.attributes), fields, config, map, logo, summary && several, map.legend)
@@ -122,6 +126,9 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
       </Label>
       <Label className='row-flex' check>
         <Checkbox checked={legend} onChange={e => { setLegend(e.target.checked) }} /> Include a legend
+      </Label>
+      <Label className='row-flex' check>
+        <Checkbox checked={labels} onChange={e => { setLabels(e.target.checked) }} /> Label report parcels
       </Label>
       <Button type='primary' disabled={!view || !source || !subjects.length || busy || building} onClick={() => { void create() }}>Create report (PDF)</Button>
       {(busy || building) && <div className='busy'><Loading type='DONUT' width={24} height={24} /></div>}
