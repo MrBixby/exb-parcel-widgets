@@ -30,6 +30,26 @@ export interface Config {
   labelContent: LabelContent
   /** Size of all map text (road and parcel labels) in the report. Missing counts as 'largest'. */
   mapTextSize?: MapTextSize
+  /**
+   * Area shown around the parcel, as extra width/height in percent of the parcel's size: smallPadding up to
+   * smallAcres, largePadding from largeAcres on, and a gradual change in between. Missing: the defaults below.
+   */
+  padding?: Padding
+}
+
+export interface Padding { smallAcres: number, smallPadding: number, largeAcres: number, largePadding: number }
+export const DEFAULT_PADDING: Padding = { smallAcres: 2, smallPadding: 100, largeAcres: 40, largePadding: 25 }
+
+/**
+ * Extra area around a parcel of this many acres, in percent. Between the small and large sizes it changes evenly
+ * with each doubling of the area, so 4 acres is as far from 2 as 20 is from 10.
+ */
+export function paddingFor (acres: number, p: Padding = DEFAULT_PADDING): number {
+  const small = Math.max(p.smallAcres, 0.01), large = Math.max(p.largeAcres, small * 1.0001)
+  if (!(acres > small)) return p.smallPadding
+  if (acres >= large) return p.largePadding
+  const t = Math.log(acres / small) / Math.log(large / small)
+  return p.smallPadding + (p.largePadding - p.smallPadding) * t
 }
 
 /** The small print under the report's map: the tax roll the parcel lines come from and the imagery's flight year. */

@@ -44,6 +44,8 @@ export async function parcelShapes (url: string, field: string, number: string, 
   return result.features.map((f: any) => f.geometry).filter(Boolean)
 }
 
+export { shapeAcres } from './area'
+
 /** Outlines the parcel the way the other widgets do, so the legend calls it "Your selection". */
 export function selectionLayer (shapes: any[]): any {
   const layer = new GraphicsLayer({ title: 'Parcel selection', listMode: 'hide' })

@@ -11,9 +11,10 @@ const wait = async (ms: number): Promise<void> => { await new Promise(resolve =>
 /**
  * Pictures the map. Unless the current view is wanted, zooms to the parcels first and back afterwards.
  * With withLegend, also lists what shows in the picture; legendFailed says if that went wrong.
- * aspect: the picture's width / height.
+ * aspect: the picture's width / height. pad: how many times the parcels' size the picture is, in whichever
+ * direction is tighter (1.35: the parcels fill about three quarters of it).
  */
-export async function captureMap (view: any, geometries: any[], useCurrentView: boolean, withLegend = false, labels: string[] | null = null, aspect = MAP_ASPECT): Promise<MapPicture & { legend: LegendGroup[] | null, legendFailed: boolean }> {
+export async function captureMap (view: any, geometries: any[], useCurrentView: boolean, withLegend = false, labels: string[] | null = null, aspect = MAP_ASPECT, pad = 1.35): Promise<MapPicture & { legend: LegendGroup[] | null, legendFailed: boolean }> {
   const w = Math.min(view.width, view.height * aspect), h = w / aspect
   const before = view.viewpoint.clone()
   const snap = view.constraints.snapToZoom
@@ -32,7 +33,7 @@ export async function captureMap (view: any, geometries: any[], useCurrentView: 
     } else {
       view.constraints.snapToZoom = false
       const extent = geometries.map(g => g.extent).reduce((a, b) => a.clone().union(b))
-      const resolution = Math.max(extent.width / w * 1.35, extent.height / h * 1.35, 0.05)
+      const resolution = Math.max(extent.width / w * pad, extent.height / h * pad, 0.05)
       await view.goTo({ center: extent.center, scale: resolution * view.scale / view.resolution, rotation: 0 }, { animate: false })
     }
     await wait(300)

@@ -7,8 +7,8 @@ import { download, panelStyle } from '../../../shared/picker'
 import { captureMap, loadLogo } from '../../../parcel-report/src/runtime/capture'
 import { reportPdf, yearLabel, type MapPicture } from '../../../parcel-report/src/runtime/report-pdf'
 import builtInLogo from '../../../parcel-report/src/runtime/assets/logo.png'
-import { mapNote, mapWidth, PROPERTY_MAP_ASPECT, type Config } from '../config'
-import { countParcels, openHiddenMap, parcelShapes, readRecord, selectionLayer, type HiddenMap } from './map'
+import { DEFAULT_PADDING, mapNote, mapWidth, paddingFor, PROPERTY_MAP_ASPECT, type Config } from '../config'
+import { countParcels, openHiddenMap, parcelShapes, readRecord, selectionLayer, shapeAcres, type HiddenMap } from './map'
 
 const { useEffect, useMemo, useRef, useState } = React
 
@@ -95,7 +95,9 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
             try {
               const label = labelText(record, config as any)
               // No legend: a note under the map says where the parcel lines and imagery come from.
-              map = await captureMap(view, shapes, false, false, config.labelsOn && label ? shapes.map(() => label) : null, PROPERTY_MAP_ASPECT)
+              // Small parcels get more surrounding area than large ones (see the Padding settings).
+              const pad = 1 + paddingFor(shapeAcres(shapes), config.padding ?? DEFAULT_PADDING) / 100
+              map = await captureMap(view, shapes, false, false, config.labelsOn && label ? shapes.map(() => label) : null, PROPERTY_MAP_ASPECT, pad)
             } finally {
               view.map.remove(outline)
               outline.destroy()
@@ -129,7 +131,7 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
       {layerError && <Alert className='w-100 mb-2' type='error' withIcon open text={layerError} />}
       {layer && missing.length > 0 && <Alert className='w-100 mb-2' type='error' withIcon open
         text={`This widget needs updating. Choose these fields in its settings: ${missing.join(', ')}.`} />}
-      {!record && !error && <p className='fine'>{selectedId ? 'Reading the selected property…' : 'Search for a property to make its report.'}</p>}
+      {!record && !error && <p className='fine'>{selectedId ? 'Reading the selected property…' : 'Search for a property to generate its report.'}</p>}
       {record && <React.Fragment>
         {/* Number and address on the left, the button on the right; the button wraps below when the widget is narrow. */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

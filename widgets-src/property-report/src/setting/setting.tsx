@@ -7,9 +7,29 @@ import { Dropdown } from '../../../shared/dropdown'
 import { useParcelLayer } from '../../../shared/fields'
 import { AddressSection, FieldPick, NumberSetting, TextSetting } from '../../../shared/setting-parts'
 import { FORMATS, isAddress, LABEL_CONTENTS, type ReportField } from '../../../parcel-report/src/config'
-import { MAP_TEXT_SIZES, mapNote } from '../config'
+import { DEFAULT_PADDING, MAP_TEXT_SIZES, mapNote, paddingFor, type Padding } from '../config'
 
 const checkRow = { display: 'flex', gap: 6, alignItems: 'center', margin: 0 }
+const SAMPLE_ACRES = [0.25, 1, 2, 5, 10, 20, 40, 80]
+
+/** How much area shows around the parcel, by parcel size, with a preview of the result. */
+const PaddingSettings = ({ value, onSave }: { value: Padding, onSave: (p: Padding) => void }): React.ReactElement => {
+  const edit = (key: keyof Padding) => (v: number): void => { onSave({ ...value, [key]: v }) }
+  return <React.Fragment>
+    <p style={{ fontSize: 12, marginTop: 8 }}>Area around the parcel: extra width and height in percent of the parcel's size. 100% shows the parcel at about half the map's size; 25% fills most of the map. Parcels between the two sizes change gradually.</p>
+    <NumberSetting label='Small parcels: up to (acres)' value={value.smallAcres} onSave={edit('smallAcres')} />
+    <NumberSetting label='Small parcels: extra area (%)' value={value.smallPadding} onSave={edit('smallPadding')} />
+    <NumberSetting label='Large parcels: from (acres)' value={value.largeAcres} onSave={edit('largeAcres')} />
+    <NumberSetting label='Large parcels: extra area (%)' value={value.largePadding} onSave={edit('largePadding')} />
+    <table style={{ fontSize: 12, width: '100%', marginBottom: 8 }} aria-label='Extra area by parcel size'>
+      <thead><tr><th style={{ textAlign: 'left' }}>Parcel</th><th style={{ textAlign: 'right' }}>Extra area</th><th style={{ textAlign: 'right' }}>Parcel fills</th></tr></thead>
+      <tbody>{SAMPLE_ACRES.map(a => {
+        const p = paddingFor(a, value)
+        return <tr key={a}><td>{a} acres</td><td style={{ textAlign: 'right' }}>{Math.round(p)}%</td><td style={{ textAlign: 'right' }}>{Math.round(100 / (1 + p / 100))}%</td></tr>
+      })}</tbody>
+    </table>
+  </React.Fragment>
+}
 const TYPES = Immutable([AllDataSourceTypes.FeatureLayer])
 
 const Setting = (props: AllWidgetSettingProps<any>): React.ReactElement => {
@@ -80,6 +100,8 @@ const Setting = (props: AllWidgetSettingProps<any>): React.ReactElement => {
             {LABEL_CONTENTS.map(([value, label]) => <Option key={value} value={value}>{label}</Option>)}
           </Dropdown>
         </SettingRow>
+        <PaddingSettings value={config.padding?.asMutable ? config.padding.asMutable() : (config.padding ?? DEFAULT_PADDING)}
+          onSave={p => { set('padding', p) }} />
         <SettingRow flow='wrap' label='Map text size (road and parcel labels)'>
           <Dropdown label='Map text size' value={config.mapTextSize ?? 'largest'} onChange={e => { set('mapTextSize', e.target.value) }}>
             {MAP_TEXT_SIZES.map(([value, label]) => <Option key={value} value={value}>{label}</Option>)}

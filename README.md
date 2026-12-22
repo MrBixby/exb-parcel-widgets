@@ -38,6 +38,7 @@ Parcel Report settings also cover which items print, their order and labels, whi
 2. In its settings, choose the **property table**: the same table the app's Search widget searches. The report is for the record selected in it.
 3. Check **Parcel and address fields** and **Report contents**. The defaults match the 2026 Formatted web export table and the labels used in the Property Summary app.
 4. **Report map** holds the web map the picture is drawn from (default: the production parcel web map on ArcGIS Online), the parcel layer the parcel numbers are looked up in (default: Parcels 2026), the **Imagery year** printed in the note under the map (the tax roll year in that note is the **Tax year**), the parcel label, and **Map text size**. Leave the web map blank for reports without maps.
+5. **Map padding** sets how much area shows around the parcel, as a percentage of the parcel's size. Small parcels get more surrounding area and large parcels less, so they keep detail. Parcels at or under the small size (default 2 acres) get the small padding (default 100%, about half the picture). Parcels at or over the large size (default 40 acres) get the large padding (default 25%). Sizes in between change gradually. A table under the settings shows the result for common sizes. Long, narrow parcels fill the picture in one direction only, so they show more area on their sides.
 
 ## Yearly parcel update
 
@@ -75,7 +76,7 @@ A widget's `config.json` holds the starting settings for newly added widgets. Wi
 
 `npm run test:portal` checks that the settings load in the portal's editor page, then runs both widgets in the portal's real Experience Builder runtime, using local Chrome. It writes nothing to the portal. It saves real owner names and addresses to `test/out/`, which Git ignores. It uses the 2025 and 2026 parcel layers, so update the addresses in `test/` when those are retired.
 
-`node test/property.cjs` runs the Property Report inside the real Property Summary app (added to the app only in the test browser), makes a report for a real property (with a map) and a personal property record (without one), and checks both.
+`node test/property.cjs` runs the Property Report inside the real Property Summary app (added to the app only in the test browser), makes a report for a real property (with a map) and a personal property record (without one), and checks both. With `SIZES` set to a comma-separated list of parcel numbers, it makes one report per parcel instead (`test/out/size-<number>.pdf`), to compare map padding.
 
 ## After an Enterprise upgrade
 

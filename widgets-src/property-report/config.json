@@ -41,5 +41,6 @@
   "imageryYear": 2025,
   "labelsOn": true,
   "labelContent": "both",
-  "mapTextSize": "largest"
+  "mapTextSize": "largest",
+  "padding": { "smallAcres": 2, "smallPadding": 100, "largeAcres": 40, "largePadding": 25 }
 }
