@@ -11,9 +11,10 @@ const wait = async (ms: number): Promise<void> => { await new Promise(resolve =>
 /**
  * Pictures the map. Unless the current view is wanted, zooms to the parcels first and back afterwards.
  * With withLegend, also lists what shows in the picture; legendFailed says if that went wrong.
+ * aspect: the picture's width / height.
  */
-export async function captureMap (view: any, geometries: any[], useCurrentView: boolean, withLegend = false, labels: string[] | null = null): Promise<MapPicture & { legend: LegendGroup[] | null, legendFailed: boolean }> {
-  const w = Math.min(view.width, view.height * MAP_ASPECT), h = w / MAP_ASPECT
+export async function captureMap (view: any, geometries: any[], useCurrentView: boolean, withLegend = false, labels: string[] | null = null, aspect = MAP_ASPECT): Promise<MapPicture & { legend: LegendGroup[] | null, legendFailed: boolean }> {
+  const w = Math.min(view.width, view.height * aspect), h = w / aspect
   const before = view.viewpoint.clone()
   const snap = view.constraints.snapToZoom
   view.closePopup?.()
@@ -40,7 +41,7 @@ export async function captureMap (view: any, geometries: any[], useCurrentView: 
       format: 'jpg',
       quality: 92,
       width: 1950,
-      height: Math.round(1950 / MAP_ASPECT),
+      height: Math.round(1950 / aspect),
       area: { x: Math.round((view.width - w) / 2), y: Math.round((view.height - h) / 2), width: Math.round(w), height: Math.round(h) }
     })
     const sr = view.spatialReference
@@ -59,7 +60,7 @@ export async function captureMap (view: any, geometries: any[], useCurrentView: 
         legendFailed = true
       }
     }
-    return { data: shot.dataUrl, feetPerInch: view.resolution * metersPerUnit * ground * w * 3.28084 / 7.5, legend, legendFailed }
+    return { data: shot.dataUrl, feetPerInch: view.resolution * metersPerUnit * ground * w * 3.28084 / 7.5, aspect, legend, legendFailed }
   } finally {
     if (labelLayer) { view.map.remove(labelLayer); labelLayer.destroy() }
     view.constraints.snapToZoom = snap

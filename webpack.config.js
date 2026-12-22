@@ -38,4 +38,4 @@ const build = name => {
   }
 }
 
-module.exports = ['public-notification', 'parcel-report'].map(build)
+module.exports = ['public-notification', 'parcel-report', 'property-report'].map(build)

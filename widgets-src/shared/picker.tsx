@@ -27,7 +27,7 @@ export interface Subject { key: string, label: string, parcel?: Parcel, geometry
 
 const fill = (color: number[], outline: number[], width: number): any =>
   ({ type: 'simple-fill', color, outline: { color: outline, width } })
-const SYMBOLS: Record<string, any> = {
+export const SYMBOLS: Record<string, any> = {
   // [red, green, blue, opacity]: opacity 0 is see-through, 1 is solid. The last number is the outline width.
   result: fill([0, 122, 194, 0.12], [0, 160, 255, 1], 2),
   area: fill([0, 0, 0, 0], [200, 60, 0, 1], 2),

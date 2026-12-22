@@ -7,8 +7,8 @@ const M = 0.5, W = 7.5, BOTTOM = 10.1
 export const MAP_ASPECT = 7.5 / 4.6
 
 export interface Picture { data: string, width: number, height: number }
-/** feetPerInch: ground feet per printed inch, for the scale bar. */
-export interface MapPicture { data: string, feetPerInch: number }
+/** feetPerInch: ground feet per printed inch, for the scale bar. aspect: width / height, MAP_ASPECT when missing. */
+export interface MapPicture { data: string, feetPerInch: number, aspect?: number }
 /** One line of the legend. An empty label means the layer's own name is the label. */
 export interface LegendEntry { label: string, swatch?: Picture }
 export interface LegendGroup { title: string, entries: LegendEntry[] }
@@ -18,7 +18,10 @@ export function show (v: unknown, format: Format): string {
   const n = Number(v)
   if (format === 'date') {
     const d = new Date(typeof v === 'number' ? v : String(v))
-    return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('en-US')
+    if (isNaN(d.getTime())) return String(v)
+    // Date-only values are stored as midnight UTC; shown in local time they would fall on the day before.
+    const midnightUtc = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0
+    return d.toLocaleDateString('en-US', midnightUtc ? { timeZone: 'UTC' } : {})
   }
   if (!isNaN(n)) {
     if (format === 'money') return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -42,7 +45,11 @@ export function valueLines (attrs: Record<string, any>, f: ReportField, config: 
 export const yearLabel = (label: string, year: number): string =>
   label.replace(/\{year\}/g, String(year)).replace(/\{prior\}/g, String(year - 1))
 
-export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportField[], config: Config, map: MapPicture, logo: Picture | null, summary = false, legend: LegendGroup[] | null = null): jsPDF {
+/**
+ * With no map picture (a property that isn't on the parcel map), the details start right under the title.
+ * mapNote: a line of small print under the map, such as where its data comes from.
+ */
+export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportField[], config: Config, map: MapPicture | null, logo: Picture | null, summary = false, legend: LegendGroup[] | null = null, mapNote = ''): jsPDF {
   const doc = new jsPDF({ unit: 'in', format: 'letter' })
   const font = (style: 'bold' | 'normal', size: number): void => { doc.setFont('helvetica', style); doc.setFontSize(size) }
   let y = M
@@ -66,15 +73,27 @@ export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportFi
   doc.text(new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), M + W, y + 0.36, { align: 'right' })
   y += 0.77
 
-  const mapH = W / MAP_ASPECT
-  doc.addImage(map.data, 'JPEG', M, y, W, mapH)
-  doc.setDrawColor(90)
-  doc.setLineWidth(0.01)
-  doc.rect(M, y, W, mapH)
-  scaleBar(doc, M + 0.15, y + mapH - 0.15, map.feetPerInch)
-  north(doc, M + W - 0.3, y + 0.2)
-  y += mapH + 0.25
-  if (legend?.length) {
+  if (map) {
+    const mapH = W / (map.aspect ?? MAP_ASPECT)
+    doc.addImage(map.data, 'JPEG', M, y, W, mapH)
+    doc.setDrawColor(90)
+    doc.setLineWidth(0.01)
+    doc.rect(M, y, W, mapH)
+    scaleBar(doc, M + 0.15, y + mapH - 0.15, map.feetPerInch)
+    north(doc, M + W - 0.3, y + 0.2)
+    y += mapH + 0.25
+    if (mapNote) {
+      font('normal', 8)
+      doc.setTextColor(70)
+      const lines: string[] = doc.splitTextToSize(mapNote, W)
+      doc.text(lines, M, y - 0.07, { lineHeightFactor: 1.2 })
+      doc.setTextColor(0)
+      y += lines.length * 0.135 + 0.05
+    }
+  } else {
+    y += 0.15
+  }
+  if (map && legend?.length) {
     y -= 0.13
     // Leaves room for the first parcel's heading and a few rows below it.
     y += legendBox(doc, legend, y, BOTTOM - y - 1.2) + 0.25

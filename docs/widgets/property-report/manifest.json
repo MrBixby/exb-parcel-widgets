@@ -1,0 +1,15 @@
+{
+  "name": "property-report",
+  "label": "Property Report",
+  "type": "widget",
+  "version": "1.0.0",
+  "exbVersion": "1.18.0",
+  "author": "Kalamazoo County GIS",
+  "description": "Create a printable PDF report for the property selected in a map-less app, with a map when the parcel is on the parcel map.",
+  "copyright": "",
+  "license": "",
+  "dependency": "jimu-arcgis",
+  "properties": { "hasSettingPage": true, "hasConfig": true },
+  "translatedLocales": ["en"],
+  "defaultSize": { "width": 300, "height": 200 }
+}
