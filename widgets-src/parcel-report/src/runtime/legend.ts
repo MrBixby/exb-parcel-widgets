@@ -61,10 +61,12 @@ const inScale = (l: any, scale: number): boolean => !(l.minScale > 0 && scale > 
 
 async function selection (layer: any): Promise<LegendGroup[]> {
   const seen = new Map<string, any>()
-  layer.graphics.forEach((g: any) => { const role = g.attributes?.role; if (role && !seen.has(role)) seen.set(role, g.symbol) })
+  layer.graphics.forEach((g: any) => { const role = g.attributes?.role; if (role && !seen.has(role)) seen.set(role, g) })
   const groups: LegendGroup[] = []
   for (const role of ['subject', 'result', 'area']) {
-    if (seen.has(role)) groups.push({ title: SELECTION_LABELS[role], entries: [{ label: '', swatch: await swatch(seen.get(role)) }] })
+    const g = seen.get(role)
+    // A graphic may carry its own label, such as the search area with its distance.
+    if (g) groups.push({ title: g.attributes.label || SELECTION_LABELS[role], entries: [{ label: '', swatch: await swatch(g.symbol) }] })
   }
   return groups
 }

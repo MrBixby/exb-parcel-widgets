@@ -36,10 +36,15 @@ export function labelText (a: Record<string, any>, config: Config): string {
   return number
 }
 
+/** About 2/3 the width the old logo printed at (2.45 in). */
+export const DEFAULT_LOGO_WIDTH = 1.65
+
 export interface Config {
   title: string
   /** Empty: use the logo built into the widget. */
   logoUrl: string
+  /** Printed logo width in inches (after its white border is trimmed). */
+  logoWidth: number
   disclaimer: string
   taxYear: number
   addressFields: AddressFields

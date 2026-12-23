@@ -55,6 +55,7 @@ For the Property Report, when the new tax roll table is loaded: choose the new t
 
 Enter an image address in **Logo image address**. The image must be public, and its server must allow cross-origin requests.
 To change the built-in logo, replace `widgets-src/parcel-report/src/runtime/assets/logo.png` and rebuild.
+White space around the logo is trimmed off, so the file's margins don't matter. **Logo width on the page** sets how wide it prints (default 1.65 inches, up to 2.45). It never prints taller than the title line.
 
 ## Print labels
 

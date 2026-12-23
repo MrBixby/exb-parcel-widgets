@@ -1,6 +1,7 @@
 {
   "title": "Property Report",
   "logoUrl": "",
+  "logoWidth": 1.65,
   "disclaimer": "This report is for reference purposes only, and does not represent a survey or legal document. Data on this report is generated from individual local sources. The County makes no representation regarding the accuracy or reliability of the data contained herein.",
   "taxYear": 2026,
   "addressFields": {

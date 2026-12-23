@@ -8,7 +8,7 @@ import SketchViewModel from 'esri/widgets/Sketch/SketchViewModel'
 import * as reactiveUtils from 'esri/core/reactiveUtils'
 import type { AddressFields } from './addresses'
 import { bufferAll, type Parcel, type ParcelSource } from './parcels'
-import { UNITS, type Unit } from './units'
+import { UNITS, distanceText, type Unit } from './units'
 
 const { useEffect, useRef, useState } = React
 
@@ -144,9 +144,10 @@ export function usePicker ({ view, source, fields, defaultDistance, defaultUnit,
     layer.removeAll()
     layer.visible = !closed
     // The role names what each graphic stands for in the report's legend.
-    const add = (geometry: any, symbol: any, role: string): void => { layer.add(new Graphic({ geometry, symbol, attributes: { role } })) }
+    const add = (geometry: any, symbol: any, role: string, label?: string): void => { layer.add(new Graphic({ geometry, symbol, attributes: { role, label } })) }
     results?.forEach(p => { if (p.geometry && !subjects.some(s => s.parcel?.id === p.id)) add(p.geometry, SYMBOLS.result, 'result') })
-    if (area) add(area, SYMBOLS.area, 'area')
+    // The buffer's distance goes into its legend label, e.g. "Search Area - 200 Feet".
+    if (area) add(area.geometry, SYMBOLS.area, 'area', `Search Area - ${area.distance}`)
     subjects.forEach(s => { add(s.geometry, SYMBOLS[s.geometry.type] ?? SYMBOLS.polygon, 'subject') })
   }, [view, subjects, results, area, closed])
 
@@ -247,7 +248,7 @@ export function usePicker ({ view, source, fields, defaultDistance, defaultUnit,
       const found = [...byId.values()].filter(p => includeChosen || !isPicked(p))
       // Chosen parcels first, then the rest by address.
       found.sort((a, b) => Number(isPicked(b)) - Number(isPicked(a)) || describe(a).localeCompare(describe(b), undefined, { numeric: true }))
-      setArea(buffer)
+      setArea(buffer ? { geometry: buffer, distance: distanceText(distance, unit) } : null)
       setResults(found)
       if (buffer && zoom) view.goTo(buffer.extent.clone().expand(1.2)).catch(() => {})
       return found

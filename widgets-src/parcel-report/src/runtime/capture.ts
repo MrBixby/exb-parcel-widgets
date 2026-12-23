@@ -4,6 +4,7 @@ import Extent from 'esri/geometry/Extent'
 import Graphic from 'esri/Graphic'
 import FeatureLayer from 'esri/layers/FeatureLayer'
 import { buildLegend } from './legend'
+import { inkBox } from '../../../shared/ink'
 import { MAP_ASPECT, type LegendGroup, type MapPicture, type Picture } from './report-pdf'
 
 const wait = async (ms: number): Promise<void> => { await new Promise(resolve => setTimeout(resolve, ms)) }
@@ -95,20 +96,28 @@ function parcelLabels (view: any, geometries: any[], labels: string[]): any {
   })
 }
 
-/** Loads a logo on white, shrunk to a size suited to printing. */
+/** Loads a logo on white, with any white or see-through border trimmed off, shrunk to a size suited to printing. */
 export async function loadLogo (url: string): Promise<Picture> {
   const img = new Image()
   img.crossOrigin = 'anonymous'
   img.src = url
   await img.decode()
-  const scale = Math.min(1, 1400 / img.naturalWidth)
+  const full = document.createElement('canvas')
+  full.width = img.naturalWidth
+  full.height = img.naturalHeight
+  const f = full.getContext('2d')!
+  f.fillStyle = '#fff'
+  f.fillRect(0, 0, full.width, full.height)
+  f.drawImage(img, 0, 0)
+  const box = inkBox(f.getImageData(0, 0, full.width, full.height))
+  const scale = Math.min(1, 1400 / box.w)
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(img.naturalWidth * scale)
-  canvas.height = Math.round(img.naturalHeight * scale)
+  canvas.width = Math.round(box.w * scale)
+  canvas.height = Math.round(box.h * scale)
   const g = canvas.getContext('2d')!
   g.fillStyle = '#fff'
   g.fillRect(0, 0, canvas.width, canvas.height)
   g.imageSmoothingQuality = 'high'
-  g.drawImage(img, 0, 0, canvas.width, canvas.height)
+  g.drawImage(full, box.x, box.y, box.w, box.h, 0, 0, canvas.width, canvas.height)
   return { data: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
 }

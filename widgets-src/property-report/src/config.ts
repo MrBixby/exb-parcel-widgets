@@ -9,6 +9,8 @@ export interface Config {
   title: string
   /** Empty: use the logo built into the widget. */
   logoUrl: string
+  /** Printed logo width in inches (after its white border is trimmed). */
+  logoWidth: number
   disclaimer: string
   taxYear: number
   addressFields: AddressFields

@@ -5,7 +5,7 @@ import { Button, Checkbox, Label, Option, TextArea, TextInput } from 'jimu-ui'
 import { Dropdown } from '../../../shared/dropdown'
 import { useParcelLayer } from '../../../shared/fields'
 import { AddressSection, FieldPick, NumberSetting, SourceSection, TextSetting, UnitSetting } from '../../../shared/setting-parts'
-import { FORMATS, isAddress, LABEL_CONTENTS, MAX_TOTALS, type ReportField } from '../config'
+import { DEFAULT_LOGO_WIDTH, FORMATS, isAddress, LABEL_CONTENTS, MAX_TOTALS, type ReportField } from '../config'
 
 const checkRow = { display: 'flex', gap: 6, alignItems: 'center', margin: 0 }
 
@@ -56,6 +56,7 @@ const Setting = (props: AllWidgetSettingProps<any>): React.ReactElement => {
         <TextSetting label='Title' value={config.title} onSave={v => { set('title', v) }} />
         <NumberSetting label='Tax year, for {year} and {prior} in labels' value={config.taxYear} onSave={v => { set('taxYear', v) }} />
         <TextSetting label='Logo image address (blank for built-in)' value={config.logoUrl} onSave={v => { set('logoUrl', v.trim()) }} />
+        <NumberSetting label='Logo width on the page (inches, up to 2.45)' value={config.logoWidth ?? DEFAULT_LOGO_WIDTH} onSave={v => { set('logoWidth', v) }} />
         <TextSetting label='Property state when blank' value={config.siteDefaultState} onSave={v => { set('siteDefaultState', v) }} />
         <SettingRow flow='wrap' label='Disclaimer'>
           <TextArea key={config.disclaimer} className='w-100' aria-label='Disclaimer' height={120} defaultValue={config.disclaimer}

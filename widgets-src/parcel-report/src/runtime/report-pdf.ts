@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import { ownerAddress, placeLines, siteAddress } from '../../../shared/addresses'
-import { MAX_TOTALS, type Config, type Format, type ReportField } from '../config'
+import { DEFAULT_LOGO_WIDTH, MAX_TOTALS, type Config, type Format, type ReportField } from '../config'
 
 // Letter portrait, in inches.
 const M = 0.5, W = 7.5, BOTTOM = 10.1
@@ -57,7 +57,9 @@ export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportFi
 
   let logoW = 0
   if (logo) {
-    const scale = Math.min(2.45 / logo.width, 0.62 / logo.height)
+    // Fits the set width, but never taller than the title line or wider than leaves room for the title.
+    const width = Math.min(config.logoWidth > 0 ? config.logoWidth : DEFAULT_LOGO_WIDTH, 2.45)
+    const scale = Math.min(width / logo.width, 0.62 / logo.height)
     logoW = logo.width * scale
     const h = logo.height * scale
     doc.addImage(logo.data, 'PNG', M, y + (0.62 - h) / 2, logoW, h, undefined, 'FAST')
