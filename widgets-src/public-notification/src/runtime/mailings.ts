@@ -1,4 +1,4 @@
-import { ownerAddress, placeLines, siteAddress, type Address } from '../../../shared/addresses'
+import { ownerAddress, placeLines, samePlace, siteAddress, type Address } from '../../../shared/addresses'
 import type { Config } from '../config'
 
 export type Audience = 'owner' | 'property' | 'resident' | 'both'
@@ -19,21 +19,7 @@ export interface Mailing extends Recipient {
   status: 'ok' | 'incomplete' | 'none'
 }
 
-// "5113 EAST DE AVENUE" and "5113 E DE AVE" are the same place.
-const SHORT: Record<string, string> = {
-  NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W', NORTHEAST: 'NE', NORTHWEST: 'NW', SOUTHEAST: 'SE', SOUTHWEST: 'SW',
-  AVENUE: 'AVE', AV: 'AVE', STREET: 'ST', ROAD: 'RD', DRIVE: 'DR', LANE: 'LN', COURT: 'CT', CIRCLE: 'CIR',
-  BOULEVARD: 'BLVD', PLACE: 'PL', TERRACE: 'TER', TRAIL: 'TRL', PARKWAY: 'PKWY', HIGHWAY: 'HWY', POINT: 'PT',
-  SQUARE: 'SQ', COVE: 'CV', APARTMENT: 'APT'
-}
-const streetKey = (s: string): string =>
-  s.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map(w => SHORT[w] ?? w).join(' ')
-
-export function samePlace (a: Address, b: Address): boolean {
-  if (!a.address || streetKey(a.address) !== streetKey(b.address)) return false
-  const x = a.zip.slice(0, 5), y = b.zip.slice(0, 5)
-  return !x || !y || x === y || a.city.toUpperCase() === b.city.toUpperCase()
-}
+export { samePlace }
 
 /** Who to write to for one parcel: one address, or up to two for "both". */
 export function recipients (attrs: Record<string, unknown>, config: Config, audience: Audience): Recipient[] {

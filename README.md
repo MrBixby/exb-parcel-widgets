@@ -32,6 +32,22 @@ The portal stores only the address. If the files move, the widgets stop working 
 
 Parcel Report settings also cover which items print, their order and labels, which ones are totaled, the title, tax year, logo and disclaimer.
 
+**Advanced parcel statistics.** When a report has more than one parcel, the Parcel Report offers a checkbox for statistics pages, printed after the map and before each parcel's details:
+- summary tiles
+- parcels by property class (improved and vacant)
+- tax-exempt parcels by owner type
+- PRE levels
+- ownership and owner occupancy of improved residential parcels
+- residential lot sizes
+- vacant land
+- SEV and taxable value change
+- taxable value as a share of SEV
+- summary statistics by class (n, median, mean, min, max, SD)
+- owners with the most parcels
+- totals by government unit and school district
+
+The **Advanced parcel statistics** settings turn the option on or off, set its text and whether it starts checked, and choose the fields it uses. A field set to (none) leaves out only the parts that need it. Owner types come from words in owner names (LLC, TRUST, TOWNSHIP, CHURCH and so on) and are estimates.
+
 ### Property Report (app with no map)
 
 1. Add the widget near the app's Search widget.
@@ -39,6 +55,17 @@ Parcel Report settings also cover which items print, their order and labels, whi
 3. Check **Parcel and address fields** and **Report contents**. The defaults match the 2026 Formatted web export table and the labels used in the Property Summary app.
 4. **Report map** holds the web map the picture is drawn from (default: the production parcel web map on ArcGIS Online), the parcel layer the parcel numbers are looked up in (default: Parcels 2026), the **Imagery year** printed in the note under the map (the tax roll year in that note is the **Tax year**), the parcel label, and **Map text size**. Leave the web map blank for reports without maps.
 5. **Map padding** sets how much area shows around the parcel, as a percentage of the parcel's size. Small parcels get more surrounding area and large parcels less, so they keep detail. Parcels at or under the small size (default 2 acres) get the small padding (default 100%, about half the picture). Parcels at or over the large size (default 40 acres) get the large padding (default 25%). Sizes in between change gradually. A table under the settings shows the result for common sizes. Long, narrow parcels fill the picture in one direction only, so they show more area on their sides.
+
+### Property Report (related records), trial copy
+
+`widgets-src/property-report-related` is a copy of the Property Report with related records. The registered Property Report is unchanged. Not yet registered or hosted.
+
+- **Link table:** a hosted table with RELATED_PNUM, PARENT_PNUM, REL_TYPE and REL_LABEL, one row per record that has no parcel of its own (made by `Desktop\Projects\Parcel Related Records\scripts\make_app_link_table.py`). Set its address in **Related records** in the settings. Blank turns related records off.
+- **Panel:** "Include related records (n)" appears when the selected record has related records. A parent parcel brings in all of them. A certificate or personal property record brings in its parent and the parent's other records. Types listed under "Types that print only themselves" (default BOLL) don't bring in anything, but selecting their parent still includes them. "Include map" is a separate switch.
+- **Report:** with related records, a table comes first: the parent parcel, then certificates, buildings, other real property and personal property, with the selected record in bold. Real and personal property are totaled separately. Each record's details follow in the same order.
+- **Map:** a record not on the parcel map gets its containing parcel's map, with the note "The map shows parcel …, the parcel that contains this property, for reference." With related records, the map is always the parent's.
+- **Tests:** `node test/related.cjs` checks the rules and builds sample PDFs from the local link table and the public property table. `node test/property-related.cjs` runs the widget in the real Property Summary app with the link table answered from the local CSV (add `--preview` to try it by hand). Both write real owner names to `test/out/`.
+- **Hosted test table (private, 2026-12-29):** `https://gis.kalcounty.com/server/rest/services/Hosted/Related_Links_App_2026_test/FeatureServer/0` (feature service item aa18da594dd04ae2b748ee5ea9120c02, source CSV item 0da3f78ab6ee40acae4af136c5616aae). Enterprise lowercased its field names; the widget matches field names regardless of case. To try the widget against it, run `$env:LINKS='real'; node test/property-related.cjs --preview` and sign in to the portal in that window. For the public app, the table and the widget item must both be shared with Everyone.
 
 ## Yearly parcel update
 
@@ -76,6 +103,8 @@ A widget's `config.json` holds the starting settings for newly added widgets. Wi
 `npm run preview` opens both widgets in a Chrome window so you can try them before publishing. Files you create go to your Downloads folder.
 
 `npm run test:portal` checks that the settings load in the portal's editor page, then runs both widgets in the portal's real Experience Builder runtime, using local Chrome. It writes nothing to the portal. It saves real owner names and addresses to `test/out/`, which Git ignores. It uses the 2025 and 2026 parcel layers, so update the addresses in `test/` when those are retired.
+
+`node test/stats-preview.cjs [longitude latitude feet]` makes `test/out/stats-preview.pdf` from real parcels within a distance of a point (default: 2,500 feet around a mixed area of Portage). It runs without Experience Builder, for trying out the statistics pages.
 
 `node test/property.cjs` runs the Property Report inside the real Property Summary app (added to the app only in the test browser), makes a report for a real property (with a map) and a personal property record (without one), and checks both. With `SIZES` set to a comma-separated list of parcel numbers, it makes one report per parcel instead (`test/out/size-<number>.pdf`), to compare map padding.
 

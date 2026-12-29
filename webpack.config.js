@@ -1,4 +1,4 @@
-// Builds each widget in the format Experience Builder loads (SystemJS modules),
+﻿// Builds each widget in the format Experience Builder loads (SystemJS modules),
 // without needing the Developer Edition installed.
 const fs = require('fs')
 const path = require('path')
@@ -38,4 +38,4 @@ const build = name => {
   }
 }
 
-module.exports = ['public-notification', 'parcel-report', 'property-report'].map(build)
+module.exports = ['public-notification', 'parcel-report', 'property-report', 'property-report-related'].map(build)

@@ -2,7 +2,8 @@
 import { React, jsx, type AllWidgetProps } from 'jimu-core'
 import { JimuMapViewComponent, type JimuMapView } from 'jimu-arcgis'
 import { Alert, Button, Checkbox, Label, Loading, WidgetPlaceholder } from 'jimu-ui'
-import { isAddress, labelText, type Config } from '../config'
+import { DEFAULT_STATS_LABEL, isAddress, labelText, type Config } from '../config'
+import { DEFAULT_STATS_FIELDS, parcelStats, type StatsFields } from './stats'
 import { findField, resolveAddressFields, useParcelLayer } from '../../../shared/fields'
 import { ParcelSource } from '../../../shared/parcels'
 import { download, panelStyle, usePicker } from '../../../shared/picker'
@@ -19,7 +20,7 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
   const [view, setView] = useState<any>(null)
 
   // Field names as the layer spells them, plus any it lacks.
-  const { config, missing } = useMemo(() => {
+  const { config, missing, statsFields } = useMemo(() => {
     const missing = new Set<string>()
     const addressFields = resolveAddressFields(saved.addressFields, layer, missing)
     const fields = saved.fields.map(f => {
@@ -28,13 +29,17 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
       if (!name) missing.add(yearLabel(f.label, saved.taxYear))
       return { ...f, name: name ?? '' }
     })
-    return { config: { ...saved, addressFields, fields }, missing: [...missing] }
+    // Statistics fields the layer lacks are left out quietly: only the parts that need them are dropped.
+    const wantedStats: StatsFields = { ...DEFAULT_STATS_FIELDS, ...(saved.statsFields ?? {}) }
+    const statsFields = Object.fromEntries(Object.entries(wantedStats).map(([k, v]) => [k, v && layer ? (findField(layer.fields, v) ?? '') : v])) as unknown as StatsFields
+    return { config: { ...saved, addressFields, fields }, missing: [...missing], statsFields }
   }, [saved, layer])
   const source = useMemo(() => {
     if (!layer || missing.length) return null
     const wanted = [...Object.values(config.addressFields), ...config.fields.filter(f => !isAddress(f.format)).map(f => f.name)]
-    return new ParcelSource(layer.url, config.addressFields, wanted.filter(Boolean), config.maxParcels)
-  }, [layer, config, missing])
+    if (config.statsOffered !== false) wanted.push(...Object.values(statsFields))
+    return new ParcelSource(layer.url, config.addressFields, [...new Set(wanted.filter(Boolean))], config.maxParcels)
+  }, [layer, config, missing, statsFields])
 
   const hasExtra = config.fields.some(f => f.extra)
   const [extra, setExtra] = useState(config.extraOn)
@@ -49,6 +54,8 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
   // On unless turned off, including in apps saved before the legend existed.
   const [legend, setLegend] = useState(config.legendOn !== false)
   useEffect(() => { setLegend(config.legendOn !== false) }, [config.legendOn])
+  const [withStats, setWithStats] = useState(!!config.statsOn)
+  useEffect(() => { setWithStats(!!config.statsOn) }, [config.statsOn])
   const [labels, setLabels] = useState(config.labelsOn !== false)
   useEffect(() => { setLabels(config.labelsOn !== false) }, [config.labelsOn])
 
@@ -83,7 +90,11 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
         labels ? mapped.map(p => labelText(p.attributes, config)) : null)
       if (map.legendFailed) setNote('The legend could not be made, so the report was made without it. Try again, or turn the legend off.')
       const fields = config.fields.filter(f => extra || !f.extra)
-      const doc = reportPdf(parcels.map(p => p.attributes), fields, config, map, logo, summary && several, map.legend)
+      const rows = parcels.map(p => p.attributes)
+      const stats = withStats && config.statsOffered !== false && rows.length > 1
+        ? parcelStats(rows, statsFields, config.addressFields, config.siteDefaultState, config.taxYear)
+        : null
+      const doc = reportPdf(rows, fields, config, map, logo, summary && several, map.legend, '', stats)
       const stamp = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD
       const number = String(parcels[0].attributes[config.addressFields.parcel] ?? '').replace(/[^\w-]/g, '')
       const name = `parcel-report-${parcels.length === 1 && number ? number : `${parcels.length}-parcels-${stamp}`}.pdf`
@@ -120,6 +131,9 @@ const Widget = (props: AllWidgetProps<any>): React.ReactElement => {
       </Label>}
       {several && subjects.length > 0 && <Label className='row-flex' check>
         <Checkbox checked={summary} onChange={e => { setSummary(e.target.checked) }} /> {config.summaryLabel}
+      </Label>}
+      {several && subjects.length > 0 && config.statsOffered !== false && <Label className='row-flex' check>
+        <Checkbox checked={withStats} onChange={e => { setWithStats(e.target.checked) }} /> {config.statsLabel || DEFAULT_STATS_LABEL}
       </Label>}
       <Label className='row-flex' check>
         <Checkbox checked={currentView} onChange={e => { setCurrentView(e.target.checked) }} /> Use the current map view

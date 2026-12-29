@@ -5,7 +5,8 @@ import { Button, Checkbox, Label, Option, TextArea, TextInput } from 'jimu-ui'
 import { Dropdown } from '../../../shared/dropdown'
 import { useParcelLayer } from '../../../shared/fields'
 import { AddressSection, FieldPick, NumberSetting, SourceSection, TextSetting, UnitSetting } from '../../../shared/setting-parts'
-import { DEFAULT_LOGO_WIDTH, FORMATS, isAddress, LABEL_CONTENTS, MAX_TOTALS, type ReportField } from '../config'
+import { DEFAULT_LOGO_WIDTH, DEFAULT_STATS_LABEL, FORMATS, isAddress, LABEL_CONTENTS, MAX_TOTALS, type ReportField } from '../config'
+import { DEFAULT_STATS_FIELDS, STATS_FIELD_INFO, type StatsFields } from '../runtime/stats'
 
 const checkRow = { display: 'flex', gap: 6, alignItems: 'center', margin: 0 }
 
@@ -16,6 +17,7 @@ const Setting = (props: AllWidgetSettingProps<any>): React.ReactElement => {
   const set = (key: string, value: unknown): void => { save(config.set(key, value)) }
   const fields: ReportField[] = config.fields.asMutable ? config.fields.asMutable({ deep: true }) : config.fields
 
+  const statsFields: StatsFields = { ...DEFAULT_STATS_FIELDS, ...(config.statsFields?.asMutable ? config.statsFields.asMutable() : config.statsFields) }
   const change = (i: number, part: Partial<ReportField>): void => { set('fields', fields.map((f, n) => n === i ? { ...f, ...part } : f)) }
   const move = (i: number, by: number): void => {
     const next = [...fields]
@@ -85,6 +87,21 @@ const Setting = (props: AllWidgetSettingProps<any>): React.ReactElement => {
         <NumberSetting label='Starting distance' value={config.defaultDistance} onSave={v => { set('defaultDistance', v) }} />
         <UnitSetting value={config.defaultUnit} onSave={v => { set('defaultUnit', v) }} />
         <NumberSetting label='Most parcels in one report' min={1} value={config.maxParcels} onSave={v => { set('maxParcels', v) }} />
+      </SettingSection>
+      <SettingSection title='Advanced parcel statistics'>
+        <p style={{ fontSize: 12 }}>Offered when a report has more than one parcel: pages of charts and tables on property classes, exempt parcels, PRE, ownership, lot sizes, vacant land and value changes.</p>
+        <SettingRow><Label check style={checkRow}>
+          <Checkbox checked={config.statsOffered !== false} onChange={e => { set('statsOffered', e.target.checked) }} /> Offer the statistics pages</Label></SettingRow>
+        <TextSetting label='Statistics checkbox text' value={config.statsLabel ?? DEFAULT_STATS_LABEL} onSave={v => { set('statsLabel', v) }} />
+        <SettingRow><Label check style={checkRow}>
+          <Checkbox checked={!!config.statsOn} onChange={e => { set('statsOn', e.target.checked) }} /> Statistics on at start</Label></SettingRow>
+        {layer && <React.Fragment>
+          <p style={{ fontSize: 12, marginTop: 8 }}>Fields the statistics use. Leave one as (none) to leave out what depends on it.</p>
+          {STATS_FIELD_INFO.map(([key, label]) => <SettingRow key={key} flow='wrap' label={label}>
+            <FieldPick label={label} optional value={statsFields[key]} fields={layer.fields}
+              onPick={name => { set('statsFields', { ...statsFields, [key]: name }) }} />
+          </SettingRow>)}
+        </React.Fragment>}
       </SettingSection>
     </div>
   )

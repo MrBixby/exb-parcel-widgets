@@ -1,5 +1,8 @@
 import type { AddressFields } from '../../shared/addresses'
 import type { Unit } from '../../shared/units'
+import type { StatsFields } from './runtime/stats'
+
+export const DEFAULT_STATS_LABEL = 'Include advanced parcel statistics pages'
 
 export type Format = 'text' | 'money' | 'acres' | 'percent' | 'date' | 'long' | 'owner-address' | 'property-address'
 export const FORMATS: Array<[Format, string]> = [
@@ -62,6 +65,12 @@ export interface Config {
   labelsOn?: boolean
   /** Missing counts as 'number'. */
   labelContent?: LabelContent
+  /** Missing counts as offered. */
+  statsOffered?: boolean
+  statsLabel?: string
+  statsOn?: boolean
+  /** Missing parts use DEFAULT_STATS_FIELDS. */
+  statsFields?: Partial<StatsFields>
   searchPlaceholder: string
   defaultDistance: number
   defaultUnit: Unit

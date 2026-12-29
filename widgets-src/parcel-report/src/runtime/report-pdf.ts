@@ -1,6 +1,8 @@
 import { jsPDF } from 'jspdf'
 import { ownerAddress, placeLines, siteAddress } from '../../../shared/addresses'
 import { DEFAULT_LOGO_WIDTH, MAX_TOTALS, type Config, type Format, type ReportField } from '../config'
+import { statsPages } from './stats-pdf'
+import type { ParcelStats } from './stats'
 
 // Letter portrait, in inches.
 const M = 0.5, W = 7.5, BOTTOM = 10.1
@@ -45,11 +47,16 @@ export function valueLines (attrs: Record<string, any>, f: ReportField, config: 
 export const yearLabel = (label: string, year: number): string =>
   label.replace(/\{year\}/g, String(year)).replace(/\{prior\}/g, String(year - 1))
 
+/** One line of the related-records table (Property Report with related records): the parent parcel comes first. */
+export interface RelatedRow { pin: string, cls: string, rel: string, values: unknown[], personal: boolean, selected: boolean }
+/** heading: printed above the table. note: small print under it. Real and personal property are totaled separately. */
+export interface RelatedSummary { heading: string, valueLabels: string[], rows: RelatedRow[], note: string }
+
 /**
  * With no map picture (a property that isn't on the parcel map), the details start right under the title.
  * mapNote: a line of small print under the map, such as where its data comes from.
  */
-export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportField[], config: Config, map: MapPicture | null, logo: Picture | null, summary = false, legend: LegendGroup[] | null = null, mapNote = ''): jsPDF {
+export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportField[], config: Config, map: MapPicture | null, logo: Picture | null, summary = false, legend: LegendGroup[] | null = null, mapNote = '', stats: ParcelStats | null = null, related: RelatedSummary | null = null): jsPDF {
   const doc = new jsPDF({ unit: 'in', format: 'letter' })
   const font = (style: 'bold' | 'normal', size: number): void => { doc.setFont('helvetica', style); doc.setFontSize(size) }
   let y = M
@@ -159,12 +166,83 @@ export function reportPdf (parcels: Array<Record<string, any>>, fields: ReportFi
     y += 0.1
   }
 
-  if (parcels.length > 1) {
+  // Parent parcel first, then its related records; real and personal property get separate totals.
+  const relatedTable = (r: RelatedSummary): void => {
+    const pinW = 1.15, numW = 1.0
+    const textW = W - pinW - r.valueLabels.length * numW
+    const clsX = M + pinW, relX = clsX + textW * 0.5
+    const right = (i: number): number => M + W - 0.06 - (r.valueLabels.length - 1 - i) * numW
+    const header = (): void => {
+      font('bold', 8)
+      const heads = r.valueLabels.map((l): string[] => doc.splitTextToSize(l, numW - 0.1))
+      const h = 0.1 + 0.14 * Math.max(1, ...heads.map(l => l.length))
+      doc.setFillColor(198, 217, 236)
+      doc.rect(M, y, W, h, 'F')
+      doc.text('Parcel Number', M + 0.06, y + 0.16)
+      doc.text('Property Class', clsX, y + 0.16)
+      doc.text('Relationship', relX, y + 0.16)
+      heads.forEach((lines, i) => { doc.text(lines, right(i), y + 0.16, { align: 'right', lineHeightFactor: 1.2 }) })
+      y += h
+    }
+    font('bold', 11)
+    const head: string[] = doc.splitTextToSize(r.heading, W)
+    if (y + 0.9 > BOTTOM) newPage()
+    doc.text(head, M, y, { lineHeightFactor: 1.2 })
+    y += 0.1 + (head.length - 1) * 0.18
+    header()
+    doc.setDrawColor(200)
+    doc.setLineWidth(0.005)
+    for (const row of r.rows) {
+      font(row.selected ? 'bold' : 'normal', 8)
+      const cls: string[] = doc.splitTextToSize(row.cls || 'N/A', textW * 0.5 - 0.08)
+      const rel: string[] = doc.splitTextToSize(row.rel, textW * 0.5 - 0.08)
+      const h = 0.08 + 0.135 * Math.max(1, cls.length, rel.length)
+      if (y + h > BOTTOM) { newPage(); header(); font(row.selected ? 'bold' : 'normal', 8) }
+      doc.text(row.pin, M + 0.06, y + 0.14)
+      doc.text(cls, clsX, y + 0.14, { lineHeightFactor: 1.2 })
+      doc.text(rel, relX, y + 0.14, { lineHeightFactor: 1.2 })
+      row.values.forEach((v, i) => { doc.text(show(v, 'money'), right(i), y + 0.14, { align: 'right' }) })
+      y += h
+      doc.line(M, y, M + W, y)
+    }
+    const totals: Array<[string, RelatedRow[]]> = [['Real property total', r.rows.filter(x => !x.personal)]]
+    if (r.rows.some(x => x.personal)) totals.push(['Personal property total', r.rows.filter(x => x.personal)])
+    for (const [label, rows] of totals) {
+      if (y + 0.3 > BOTTOM) { newPage(); header() }
+      font('bold', 8.5)
+      doc.setFillColor(235, 240, 245)
+      doc.rect(M, y, W, 0.23, 'F')
+      doc.text(`${label} (${rows.length})`, M + 0.06, y + 0.16)
+      r.valueLabels.forEach((_, i) => {
+        doc.text(show(rows.reduce((s, x) => s + (Number(x.values[i]) || 0), 0), 'money'), right(i), y + 0.16, { align: 'right' })
+      })
+      y += 0.23
+    }
+    if (r.note) {
+      font('normal', 7.5)
+      doc.setTextColor(70)
+      const lines: string[] = doc.splitTextToSize(r.note, W)
+      if (y + lines.length * 0.13 + 0.1 > BOTTOM) newPage()
+      doc.text(lines, M, y + 0.15, { lineHeightFactor: 1.2 })
+      doc.setTextColor(0)
+      y += lines.length * 0.125 + 0.08
+    }
+    y += 0.2
+  }
+
+  if (related) {
+    relatedTable(related)
+  } else if (parcels.length > 1) {
     font('bold', 11)
     doc.text(`${parcels.length} parcels`, M, y)
     y += 0.1
     if (summary) summaryTable()
     y += 0.1
+  }
+  // The statistics pages come before each parcel's details, which then start on a fresh page.
+  if (stats) {
+    statsPages(doc, stats)
+    newPage()
   }
 
   const short = fields.filter(f => f.format !== 'long')

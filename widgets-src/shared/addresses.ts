@@ -75,6 +75,23 @@ export function siteAddress (attrs: Attrs, f: AddressFields, defaultState: strin
   }
 }
 
+// "5113 EAST DE AVENUE" and "5113 E DE AVE" are the same place.
+const SHORT: Record<string, string> = {
+  NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W', NORTHEAST: 'NE', NORTHWEST: 'NW', SOUTHEAST: 'SE', SOUTHWEST: 'SW',
+  AVENUE: 'AVE', AV: 'AVE', STREET: 'ST', ROAD: 'RD', DRIVE: 'DR', LANE: 'LN', COURT: 'CT', CIRCLE: 'CIR',
+  BOULEVARD: 'BLVD', PLACE: 'PL', TERRACE: 'TER', TRAIL: 'TRL', PARKWAY: 'PKWY', HIGHWAY: 'HWY', POINT: 'PT',
+  SQUARE: 'SQ', COVE: 'CV', APARTMENT: 'APT'
+}
+const streetKey = (s: string): string =>
+  s.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map(w => SHORT[w] ?? w).join(' ')
+
+/** Whether two addresses are the same place: same street address, and the same ZIP or city when both have one. */
+export function samePlace (a: Address, b: Address): boolean {
+  if (!a.address || streetKey(a.address) !== streetKey(b.address)) return false
+  const x = a.zip.slice(0, 5), y = b.zip.slice(0, 5)
+  return !x || !y || x === y || a.city.toUpperCase() === b.city.toUpperCase()
+}
+
 /** The address block as printed on a label, without the name: care of, street, then city, state and ZIP. */
 export function placeLines (a: Address): string[] {
   // A default state alone is not an address.

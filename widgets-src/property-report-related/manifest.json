@@ -1,0 +1,23 @@
+{
+    "name":  "property-report-related",
+    "label":  "Property Report (related records)",
+    "type":  "widget",
+    "version":  "1.0.0",
+    "exbVersion":  "1.18.0",
+    "author":  "Kalamazoo County GIS",
+    "description":  "Property Report with related records: buildings on leased land, certificates and personal property printed with the parcel that contains them, with a summary table and a map of the containing parcel.",
+    "copyright":  "",
+    "license":  "",
+    "dependency":  "jimu-arcgis",
+    "properties":  {
+                       "hasSettingPage":  true,
+                       "hasConfig":  true
+                   },
+    "translatedLocales":  [
+                              "en"
+                          ],
+    "defaultSize":  {
+                        "width":  300,
+                        "height":  200
+                    }
+}
